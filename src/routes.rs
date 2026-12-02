@@ -73,9 +73,7 @@ pub async fn create_router(db: Surreal<Any>) -> Router {
                 ),
         )
         .layer(cors)
-        .layer(GovernorLayer {
-            config: governor_conf,
-        })
+        .layer(GovernorLayer::new(governor_conf))
         .with_state(state)
 }
 

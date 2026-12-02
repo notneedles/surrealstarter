@@ -31,7 +31,7 @@ pub async fn auth(
     };
 
     // Get session from database
-    let session: Option<Session> = match state.db.select((SESSIONS, &session_id)).await {
+    let session: Option<Session> = match state.db.select((SESSIONS, session_id.as_str())).await {
         Ok(session) => session,
         Err(_) => {
             return (StatusCode::INTERNAL_SERVER_ERROR, "Database error").into_response();
@@ -58,11 +58,7 @@ pub async fn auth(
     }
 
     // Get user from database
-    let user: Option<User> = match state
-        .db
-        .select((&session.user_id.tb, &session.user_id.id.to_raw()))
-        .await
-    {
+    let user: Option<User> = match state.db.select(&session.user_id).await {
         Ok(user) => user,
         Err(_) => {
             return (StatusCode::INTERNAL_SERVER_ERROR, "Database error").into_response();

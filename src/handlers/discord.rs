@@ -8,8 +8,7 @@ use axum::{
 };
 use reqwest::{StatusCode, header};
 use serde_json::Value;
-use surrealdb::sql::Id;
-use surrealdb::sql::Thing;
+use surrealdb::types::{RecordId, RecordIdKey};
 use tracing::error;
 
 use crate::{
@@ -127,17 +126,24 @@ pub async fn callback(
     };
 
     // Store user in database
+    // SurrealDB v4 only reads NONE (not NULL) back as `Option::None`, so drop Discord's null fields
+    let mut content = user.clone();
+    if let Some(fields) = content.as_object_mut() {
+        fields.retain(|_, value| !value.is_null());
+    }
     match state
         .db
         .create::<Option<User>>((USERS, user["id"].as_str().unwrap()))
-        .content(user.clone())
+        .content(content)
         .await
     {
         Ok(_) => (),
         Err(e) => error!("Database error: {:?}", e),
     }
 
-    let session_id = Id::ulid().to_string();
+    let RecordIdKey::String(session_id) = RecordIdKey::ulid() else {
+        unreachable!("RecordIdKey::ulid() always returns a string key")
+    };
     let expires_at = SystemTime::now()
         .duration_since(SystemTime::UNIX_EPOCH)
         .unwrap()
@@ -145,15 +151,15 @@ pub async fn callback(
         + 7 * 24 * 60 * 60; // One week expiry
 
     let session = Session {
-        id: Thing::from((SESSIONS, session_id.as_str())),
-        user_id: Thing::from((USERS, user["id"].as_str().unwrap())),
+        id: RecordId::new(SESSIONS, session_id.as_str()),
+        user_id: RecordId::new(USERS, user["id"].as_str().unwrap()),
         ipv4: addr.ip().to_string(),
         expires_at,
     };
 
     match state
         .db
-        .create::<Option<Session>>((SESSIONS, &session_id))
+        .create::<Option<Session>>((SESSIONS, session_id.as_str()))
         .content(session.clone())
         .await
     {
@@ -210,7 +216,7 @@ pub async fn logout(headers: HeaderMap, State(state): State<Arc<AppState>>) -> i
 
     let _: Option<Session> = state
         .db
-        .delete((SESSIONS, &session_id))
+        .delete((SESSIONS, session_id.as_str()))
         .await
         .unwrap_or(None);
 

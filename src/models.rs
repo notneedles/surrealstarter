@@ -1,6 +1,10 @@
 use reqwest::Client;
 use serde::{Deserialize, Serialize};
-use surrealdb::{Surreal, engine::any::Any, sql::Thing};
+use surrealdb::{
+    Surreal,
+    engine::any::Any,
+    types::{RecordId, SurrealValue},
+};
 
 #[derive(Clone)]
 pub struct AppState {
@@ -32,9 +36,9 @@ pub struct TokenResponse {
     pub scope: String,
 }
 
-#[derive(Debug, Deserialize, Serialize, Clone)]
+#[derive(Debug, Deserialize, Serialize, Clone, SurrealValue)]
 pub struct User {
-    pub id: Thing,
+    pub id: RecordId,
     pub global_name: Option<String>,
     pub username: String,
     pub avatar: Option<String>,
@@ -50,10 +54,10 @@ pub struct User {
     pub public_flags: u64,
 }
 
-#[derive(Clone, Serialize, Deserialize)]
+#[derive(Clone, Serialize, Deserialize, SurrealValue)]
 pub struct Session {
-    pub id: Thing,
-    pub user_id: Thing,
+    pub id: RecordId,
+    pub user_id: RecordId,
     pub ipv4: String,
     pub expires_at: u64,
 }

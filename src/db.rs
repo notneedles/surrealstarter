@@ -12,7 +12,11 @@ pub const DATABASE: &str = "prod_dbtahlewandoski";
 pub async fn connect(address: &str, username: &str, password: &str) -> Result<Surreal<Any>, Error> {
     let db = any::connect(address).await?;
 
-    db.signin(Root { username, password }).await?;
+    db.signin(Root {
+        username: username.to_string(),
+        password: password.to_string(),
+    })
+    .await?;
 
     db.use_ns(NAMESPACE).use_db(DATABASE).await?;
 
