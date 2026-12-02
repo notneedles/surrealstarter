@@ -22,7 +22,7 @@ This starter includes everything you need to hit the ground running:
 1. Clone the repo
 
 ```bash
-git clone https://github.com/cpasneedles/surrealstarter
+git clone https://github.com/notneedles/surrealstarter
 cd surrealstarter
 ```
 
